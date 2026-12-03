@@ -1,6 +1,6 @@
 # shellcheck shell=bash disable=SC2034  # V_* and MESH_* are read by the templates and the callers
-# The mesh of the vrelay engine: servers in regions, joined by WireGuard
-# (services/relay/spec/cluster.md, spec/security.md). Sourced by run.sh,
+# The mesh of the vrelay engine: servers in regions, joined by WireGuard.
+# Sourced by run.sh,
 # components/vrelay.sh and relay-mesh.sh (veydan-server relay-peer,
 # relay-join), after lib/common.sh. Functions only.
 #
@@ -150,7 +150,7 @@ mesh_load() {
         [ "$dc" = "$MESH_DC" ] && MESH_LOCAL_RF=$n
     done
     MESH_REPLICATION=${MESH_REPLICATION%,}
-    # The weekly repair: a day of its own for each server (cluster.md 1.3).
+    # The weekly repair: a day of its own for each server.
     i=$(printf '%s\n' "$SERVER" "${PEER_NAME[@]}" | sort -V | grep -nx "$SERVER" | cut -d: -f1)
     i=$((i - 1))
     MESH_REPAIR_ON="${MESH_DAYS[$(( (i * 3) % 7 ))]} *-*-* $(printf '%02d' $(( 3 + i / 7 ))):30:00 UTC"
@@ -261,7 +261,7 @@ mesh_wg_render() {
         die "mesh: $conf is there and is not the kit's: the mesh takes the interface $MESH_IF; move that file away (and its interface down), then run again"
     fi
     text="$MESH_MARK
-# The WireGuard of the mesh of vrelay (spec/security.md 6): one [Peer] for each
+# The WireGuard of the mesh of vrelay: one [Peer] for each
 # other server of RELAY_MESH_WG_PEERS, each with the key shared by the pair.
 # 0600 root: it holds this server's private key.
 [Interface]
@@ -309,7 +309,7 @@ mesh_wg_apply() {
     fi
 }
 
-# The firewall of the mesh (spec/security.md 3): WireGuard's port from the
+# The firewall of the mesh: WireGuard's port from the
 # other servers' public addresses; Cassandra between nodes (7000) and its
 # clients (9042) from every server of the mesh, NATS's clients (4222) and
 # routes (6222) from the servers of this region, the leaf links (7422) on
@@ -349,7 +349,7 @@ mesh_firewall() {
 }
 
 # chrony, not systemd-timesyncd (SNTP only): a step only in the first three
-# updates (spec/cluster.md 1.6). The audit reads its offset.
+# updates. The audit reads its offset.
 mesh_chrony() {
     apt_install chrony
     local f; f=$(target /etc/chrony/chrony.conf)
@@ -373,8 +373,8 @@ mesh_secret() { # mesh_secret <path> <owner:group>
 }
 
 # NATS of this region (templates/relay-compose/mesh/nats.conf): the domain,
-# the users serve, write and migrate with the subjects of their region
-# (spec/security.md 4.2), the leaf links. Written with its passwords into
+# the users serve, write and migrate with the subjects of their region,
+# the leaf links. Written with its passwords into
 # the secrets of the containers: the folder and the file are root's, read
 # by the group of NATS's user (0750, 0640), so that root writes in no
 # folder of another user.
@@ -389,7 +389,7 @@ mesh_nats_conf() { # mesh_nats_conf <template> <owner:group of the secrets of NA
     if [ -n "$MESH_ROUTES" ]; then
         local routes=""
         for ip in $MESH_ROUTES; do routes+="    \"nats-route://route:$(pw nats-route-password)@$ip:6222\""$'\n'; done
-        V_NATS_CLUSTER_BLOCK="# The cluster of the region: routes on the mesh (spec/cluster.md 2.7).
+        V_NATS_CLUSTER_BLOCK="# The cluster of the region: routes on the mesh.
 cluster {
   name: \"$MESH_DC\"
   listen: \"$MESH_IP:6222\"
@@ -399,13 +399,13 @@ ${routes%$'\n'}
   ]
 }"
         # A standalone server with streams, given routes, lost them in a
-        # trial (spec/cluster.md 2.7): the region grows by backup and restore.
+        # trial: the region grows by backup and restore.
         prev=$(target "$cs/nats/nats.conf")
         if [ -f "$prev" ] && ! grep -q '^cluster {' "$prev" && [ -n "$(ls -A "$(target /opt/vrelay/data/nats)/jetstream" 2>/dev/null)" ]; then
-            die "RELAY_BUS_ROUTES: the NATS of this server is standalone and holds streams; routes given to it would lose them (spec/cluster.md 2.7). Grow the region by backup and restore: README, \"Two regions\", \"A region of three\""
+            die "RELAY_BUS_ROUTES: the NATS of this server is standalone and holds streams; routes given to it would lose them. Grow the region by a backup and a restore of its streams"
         fi
     else
-        V_NATS_CLUSTER_BLOCK="# One server in this region: JetStream standalone, no cluster block (spec/cluster.md 2.7)."
+        V_NATS_CLUSTER_BLOCK="# One server in this region: JetStream standalone, no cluster block."
     fi
     if [ "$MESH_IS_HUB" = 1 ]; then
         for dc in $MESH_OTHER_DCS; do
@@ -414,7 +414,7 @@ ${routes%$'\n'}
             users+="      { user: \"leaf_$dc\", password: \"$(pw "$f")\", account: VRELAY }"$'\n'
         done
         if [ -n "$users" ]; then
-            V_NATS_LEAF_BLOCK="# The hub of the leaf links (spec/cluster.md 2.1): the other regions connect here.
+            V_NATS_LEAF_BLOCK="# The hub of the leaf links: the other regions connect here.
 leafnodes {
   listen: \"$MESH_IP:7422\"
   authorization {
@@ -430,7 +430,7 @@ ${users%$'\n'}
         f=nats-leaf-$MESH_DC-password
         if [ -s "$(target "$cs/$f")" ]; then
             for ip in $MESH_HUB_IPS; do urls+="\"nats-leaf://leaf_$MESH_DC:$(pw "$f")@$ip:7422\", "; done
-            V_NATS_LEAF_BLOCK="# The leaf link to the hub region $MESH_HUB_DC (spec/cluster.md 2.1), bound to the
+            V_NATS_LEAF_BLOCK="# The leaf link to the hub region $MESH_HUB_DC, bound to the
 # account VRELAY; the subjects that stay in their region are denied both ways.
 leafnodes {
   remotes: [
@@ -453,7 +453,7 @@ leafnodes {
 
 # A NATS that runs takes a changed config: a reload, or a restart when its
 # leaf links changed, which NATS 2.15.3 does not reload ("config reload not
-# supported for LeafNode: field Users", tried 2026-11-22): seconds; the
+# supported for LeafNode: field Users"): seconds; the
 # streams are on its disk and vrelay tries again meanwhile.
 mesh_nats_reload() { # mesh_nats_reload <config before> <config after>
     [ "$1" != "$2" ] || return 0
@@ -480,7 +480,7 @@ mesh_vrelay_env() { # mesh_vrelay_env <dir of vrelay's secrets>
     cat <<EOF
 # Cassandra and NATS of this server, on its address in the mesh ($MESH_IF,
 # $MESH_IP): the datacenter $r of the cluster and the JetStream domain $r,
-# every name of the queue with the region (spec/cluster.md 2.2). The user of
+# every name of the queue with the region. The user of
 # NATS is the mode's: vrelay-serve.env, vrelay-write.env beside this file.
 VRELAY_STORE_NODES=$nodes
 VRELAY_STORE_KEYSPACE=vrelay
@@ -493,8 +493,8 @@ VRELAY_STORE_USERNAME=vrelay
 VRELAY_STORE_PASSWORD_FILE=$1/cassandra-password
 VRELAY_BUS_SERVERS=$servers
 VRELAY_BUS_STREAM_REPLICAS=$MESH_BUS_REPLICAS
-# Four GiB of queue: minutes of a peak while no writer stores, not seconds
-# (services/relay/spec/tuning.md 6); under max_file_store of its NATS.
+# Four GiB of queue: minutes of a peak while no writer stores, not seconds;
+# under max_file_store of its NATS.
 VRELAY_BUS_STREAM_MAX_BYTES=4294967296
 VRELAY_REGION_NAME=$r
 VRELAY_REGION_PEERS=$peers

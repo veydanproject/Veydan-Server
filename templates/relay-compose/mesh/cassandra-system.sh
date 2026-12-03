@@ -2,7 +2,7 @@
 # The system keyspaces of a node of the mesh (service cassandra-init of
 # mesh.yaml, after kit/cassandra-init.sh): a keyspace still on SimpleStrategy,
 # which knows no datacenters, goes to NetworkTopologyStrategy with a copy in
-# this datacenter (spec/cluster.md 1.7). Only on the first server of the
+# this datacenter. Only on the first server of the
 # mesh: on the others they are NetworkTopologyStrategy already, and a region
 # that joins is added by veydan-server relay-join, never here.
 set -euo pipefail

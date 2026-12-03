@@ -17,13 +17,12 @@ RestartSec=2
 TimeoutStopSec=10
 UMask=0027
 LimitNOFILE=1048576
-# Its share of the box (services/relay/spec/tuning.md 7); its memory a
+# Its share of the box; its memory a
 # sixteenth of the machine, 512 MB to 2 GB (vrelay_memory, lib/common.sh).
 CPUWeight=100
 MemoryMax=${V_VRELAY_WRITE_MAX}
 # No transparent huge pages for the allocator: a huge page given back in part
-# stays charged whole to this limit (20 000 connections: 1 589 MB charged with
-# them, 1 124 MB without, measured).
+# stays charged whole to this limit.
 Environment=MIMALLOC_ALLOW_THP=0
 OOMScoreAdjust=200
 

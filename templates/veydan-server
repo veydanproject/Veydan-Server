@@ -254,8 +254,7 @@ vrc() {
         docker compose --project-directory "$VRC" --env-file "$VRC/.env" -f "$VRC/compose.yaml" -f "$VRC/compose.kit.yaml" "$@"
     fi
 }
-# The checks of a server of the mesh (spec/security.md 12, the merge of
-# services/relay/deploy/cluster/audit.sh): WireGuard, the clock, Cassandra's
+# The checks of a server of the mesh: WireGuard, the clock, Cassandra's
 # settings and system_auth, the leaf link, the containers, ufw, the disk.
 # Inside audit(): finding, mesh_ip and the settings of server.conf are its.
 audit_mesh() {
@@ -279,7 +278,7 @@ audit_mesh() {
         m=$(stat -c '%a %U' "$f")
         [ "$m" = "600 root" ] || finding "$f is $m, not 600 root"
     done
-    # S-T1: the clock (spec/cluster.md 1.6): 50 ms a warning, 500 ms a finding.
+    # S-T1: the clock: 50 ms a warning, 500 ms a finding.
     if t=$(chronyc tracking 2>/dev/null | awk -F: '/^System time/ {print $2}') && [ -n "$t" ]; then
         ms=$(awk -v o="$(awk '{print $1}' <<< "$t")" 'BEGIN { o = o < 0 ? -o : o; printf "%d", o * 1000 }')
         if [ "$ms" -ge 500 ]; then finding "the clock is off by $ms ms (chronyc tracking): stop vrelay-write here until it is back (a writer with a wrong clock writes wrong deletions)"
@@ -302,7 +301,7 @@ audit_mesh() {
     dcs=$(vrc exec -T cassandra nodetool status 2>/dev/null | awk '/^Datacenter:/ {print $2}' || true)
     repl=$(vrc exec -T cassandra bash -c 'umask 077; f=$(mktemp); printf "[PlainTextAuthProvider]\nusername = vrelay\npassword = %s\n" "$(cat /secrets/cassandra-vrelay-password)" > "$f"; cqlsh "$0" 9042 --credentials "$f" -e "SELECT replication FROM system_schema.keyspaces WHERE keyspace_name = '"'"'system_auth'"'"'"; r=$?; rm -f "$f"; exit $r' "$mesh_ip" 2>&1 || true)
     if grep -q NetworkTopologyStrategy <<< "$repl"; then
-        for dc in $dcs; do grep -q "'$dc'" <<< "$repl" || finding "Cassandra: system_auth has no copy in the datacenter $dc (spec/cluster.md 1.7)"; done
+        for dc in $dcs; do grep -q "'$dc'" <<< "$repl" || finding "Cassandra: system_auth has no copy in the datacenter $dc"; done
     else
         finding "Cassandra: system_auth is not on NetworkTopologyStrategy ($(grep -o '{.*}' <<< "$repl" || tail -n1 <<< "$repl"))"
     fi
@@ -330,7 +329,7 @@ audit_mesh() {
     # S-R1: the data on dm-crypt (a warning).
     src=$(findmnt -no SOURCE --target "$VR/data" 2>/dev/null || true)
     if [ -n "$src" ] && ! lsblk -s -no TYPE "$src" 2>/dev/null | grep -qx crypt; then
-        note "$VR/data is on $src, not on dm-crypt (spec/security.md 11)"
+        note "$VR/data is on $src, not on dm-crypt"
     fi
 }
 audit() {
@@ -352,7 +351,7 @@ audit() {
     fi
     has bridge && allow "tcp/${BRIDGE_PORT:-443}"
     for a in ${AUDIT_ALLOW:-}; do allow "$a"; done
-    # A server of the mesh of vrelay (spec/security.md 2): Cassandra (7000,
+    # A server of the mesh of vrelay: Cassandra (7000,
     # 9042) and NATS (4222, the routes 6222, the leaf links 7422 on the hub)
     # on the mesh address alone, WireGuard's port open.
     local mesh_ip="" mesh_ports=""

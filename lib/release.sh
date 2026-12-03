@@ -5,7 +5,7 @@
 # word, between its two marks (it runs before any kit is there); a test
 # holds the two copies equal.
 #
-# The owner signs every file of a release offline with the release key,
+# The Veydan Project signs every file of a release offline with the release key,
 # the one whose public half every agent pins as release_pubkey:
 #   vcloud release-sign --component <c> --version <v> --file <f>
 # Ed25519 over "vcloud-release/1\n<component>\n<version>\n<sha256 of the file>",
@@ -48,7 +48,7 @@ release_component() {
         vcall) echo call ;;
         vpush) echo vpush ;;
         vguard) echo vguard ;;   # its own release since 0.6.0 (Veydan-Guard); in Veydan-Push's before, signed apart from vpush
-        vrelay) echo vrelay ;;   # Veydan-Relay (services/relay/spec/wiring.md 16)
+        vrelay) echo vrelay ;;   # Veydan-Relay
         *) echo "$1" ;;
     esac
 }

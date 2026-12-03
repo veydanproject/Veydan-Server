@@ -35,6 +35,6 @@ VRELAY_KEYSPACE=vrelay
 NATS_UID=${V_NATS_UID}
 NATS_GID=${V_NATS_GID}
 NATS_DATA_DIR=${V_NATS_DATA}
-# Its memory, from the machine (components/vrelay.sh, spec/tuning.md 6).
+# Its memory, from the machine (components/vrelay.sh).
 NATS_MEM_LIMIT=${V_NATS_MEM_LIMIT}
 NATS_GOMEMLIMIT=${V_NATS_GOMEMLIMIT}

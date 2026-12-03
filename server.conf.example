@@ -17,7 +17,7 @@ NETWORK=
 # others (strfry router, both ways) and syncs with them every few minutes,
 # so an event published anywhere reaches every relay. A relay of the vrelay
 # engine connects to none: the routers of the strfry relays bring it what
-# they have and take what it has (README, "The vrelay engine"). A media server that has not got a file
+# they have and take what it has. A media server that has not got a file
 # asks the bucket (S3 below) or, without one, the next media server.
 MESH_RELAYS="relay"
 MESH_MEDIA="media"
@@ -88,7 +88,7 @@ MEDIA_ALIASES=""
 VPUSH_ALIASES=""
 
 # Region in the manifest: a short word. Empty: the part of SERVER before
-# its first "-" (eu-2 → eu).
+# its first "-" (eu-alpha → eu).
 REGION=
 
 # Wake phones through the push of the Veydan network: veydan, or off. It
@@ -121,32 +121,34 @@ RELAY_NAME=
 # 0: keep for ever (the database grows without end). At least 7 otherwise.
 RELAY_RETENTION_DAYS=90
 
-# The engine of the relay: strfry (strfry, vguard in front, the router and
-# the sync timer between the relays; the default, for now) or vrelay (our
-# own relay: vrelay serve and vrelay write on this machine, Cassandra and
-# NATS beside them in docker, from Debian's packages; README, "The vrelay
-# engine"). A rerun with the other word installs it beside the one there,
-# moves the relay site of nginx to it once it answers, and then stops and
-# disables the other one, which stays installed with its data: the way back
-# is the same rerun with the old word (veydan-server relay-engine strfry).
-# vrelay needs a machine of 8 GB of memory or more, and keeps no history of
-# strfry until veydan-server relay-import is run. A fresh server of vrelay
-# has nothing of strfry or vguard; on a switched one veydan-server
-# relay-cleanup removes them for good (no way back after it).
-RELAY_ENGINE=strfry
+# The engine of the relay: vrelay (the default: our own relay, vrelay serve
+# and vrelay write on this machine, Cassandra and NATS beside them in
+# docker, from Debian's packages; it carries the read policy itself) or
+# strfry (strfry, vguard in front, the router and the sync timer between
+# the relays; the engine of the kits before 0.1.11, kept for a server that
+# still runs it). A rerun with the other word installs it beside the one
+# there, moves the relay site of nginx to it once it answers, and then
+# stops and disables the other one, which stays installed with its data:
+# the way back is the same rerun with the old word (veydan-server
+# relay-engine strfry). vrelay needs a machine of 8 GB of memory or more,
+# and keeps no history of strfry until veydan-server relay-import is run.
+# A fresh server of vrelay has nothing of strfry or vguard; on a switched
+# one veydan-server relay-cleanup removes them for good (no way back after
+# it).
+RELAY_ENGINE=vrelay
 
 # vrelay only. The datacenter of Cassandra on this server: fixed at the first
 # start of its node (Cassandra refuses another name later). Empty: SERVER;
-# in the mesh below, its region: REGION in lower case (eu-1 → eu), which is
+# in the mesh below, its region: REGION in lower case (EU → eu), which is
 # also its JetStream domain and the region in the names of the queue
 # (lower-case letters and digits, a letter first).
 RELAY_DC=
 # vrelay only. The heap of Cassandra in MB. Empty: from the memory of the
-# machine: a fifth of it, 1.5 to 4 GB (README, "The vrelay engine").
+# machine: a fifth of it, 1.5 to 4 GB.
 RELAY_CASSANDRA_HEAP_MB=
 # vrelay only: the mesh, servers in regions with one store (a datacenter of
 # Cassandra a region) and a NATS a region joined by a leaf link, over
-# WireGuard alone (README, "Two regions"). off: this server is alone.
+# WireGuard alone. off: this server is alone.
 # RELAY_MESH_WG: this server's address in the WireGuard of the mesh, with the
 # prefix of the whole mesh (10.77.1.1/16; a region a /24 by custom:
 # 10.77.1.x eu, 10.77.2.x us).
@@ -157,14 +159,14 @@ RELAY_MESH_WG=off
 # relay-peer add '<line>' puts here on a server already in the mesh). hub:
 # that region accepts the leaf links of NATS; none marked: this server's
 # region does. The first server of a mesh has none; the next one names it.
-#   RELAY_MESH_WG_PEERS="eu-1,203.0.113.10:51820,<its public key>,10.77.1.1,eu,hub"
+#   RELAY_MESH_WG_PEERS="alpha,203.0.113.10:51820,<its public key>,10.77.1.1,eu,hub"
 RELAY_MESH_WG_PEERS=""
 # The seeds of Cassandra, the same on every server. Empty: the first server
 # (by name) of each region, the first two from three servers on.
 RELAY_STORE_SEEDS=""
 # The other NATS servers of this region (their mesh addresses): empty with
-# one server a region; two with three. Set only by the procedure of README,
-# "A region of three": routes given to a standalone NATS lose its streams.
+# one server a region; two with three. Routes given to a standalone NATS
+# lose its streams: a region grows by a backup and a restore of them.
 RELAY_BUS_ROUTES=""
 # This server's endpoint in its line for the others (veydan-server
 # relay-peer), <IPv4>[:port] or [<IPv6>][:port]. Empty: its public address
@@ -182,8 +184,7 @@ RELAY_JOIN_KEY_HOURS=24
 # with strfry, vrelay itself with vrelay (by the address nginx tells it, so
 # nginx does not count them twice). RELAY_MAX_CONNECTIONS: connections at
 # once in all (vrelay only); empty, what the memory of vrelay serve holds,
-# counted from the machine (README, "The vrelay engine": 30 000 on 16 GB
-# with the relay alone); a number is taken as it is.
+# counted from the machine; a number is taken as it is.
 # RELAY_IP6_NET_MAX_CONNECTIONS: connections at
 # once of every address of one IPv6 /48 together (vrelay only; a mobile
 # operator may give /64s to many phones out of one /48, so not lower; IPv4

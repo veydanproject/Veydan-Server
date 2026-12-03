@@ -41,8 +41,8 @@ UNITS="strfry-router.service strfry-sync.timer strfry-sync.service strfry-retent
 # shellcheck disable=SC1090
 . "$CONF"
 [[ " ${COMPONENTS:-} " == *" relay "* ]] || die "relay-cleanup: this server has no relay"
-[ "${RELAY_ENGINE:-strfry}" = vrelay ] \
-    || die "relay-cleanup: the engine of this relay is ${RELAY_ENGINE:-strfry}: strfry and vguard serve it, and nothing is removed. Switch first (veydan-server relay-engine vrelay, veydan-server rerun) and see that vrelay serves"
+[ "${RELAY_ENGINE:-vrelay}" = vrelay ] \
+    || die "relay-cleanup: the engine of this relay is ${RELAY_ENGINE}: strfry and vguard serve it, and nothing is removed. Switch first (veydan-server relay-engine vrelay, veydan-server rerun) and see that vrelay serves"
 if [ ! -f "$(target "$R/etc/vrelay.env")" ] || { [ "$DRY" != 1 ] && [ ! -x "$R/bin/vrelay" ]; }; then
     die "relay-cleanup: vrelay is not installed here ($R): veydan-server rerun first"
 fi

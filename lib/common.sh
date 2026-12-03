@@ -262,7 +262,7 @@ fetch_program() {
     curl -fsSL -o "$tmp/$prog-linux-$arch" "$base/$prog-linux-$arch" || die "$prog $version: could not download $base/$prog-linux-$arch"
     curl -fsSL -o "$tmp/SHA256SUMS" "$base/SHA256SUMS" || die "$prog $version: could not download $base/SHA256SUMS"
     ( cd "$tmp" && grep " $prog-linux-$arch\$" SHA256SUMS | sha256sum -c --quiet - ) || die "$prog $version: $prog-linux-$arch does not match SHA256SUMS"
-    # The owner's signature, not the sums of the same release, says the
+    # The signature of the Veydan Project, not the sums of the same release, says the
     # program is ours (lib/release.sh).
     curl -fsSL -o "$tmp/$prog-linux-$arch.sig" "$base/$prog-linux-$arch.sig" \
         || die "$prog $version: the release has no signature ($prog-linux-$arch.sig); nothing is installed unsigned"
@@ -353,9 +353,9 @@ cloudflare_ip() { # cloudflare_ip <a.b.c.d> <ranges file>
 }
 
 # The real address of a name of the network, from MESH_ORIGINS
-# ("eu-2=1.2.3.4 relay.example.org=5.6.7.8 …"): the entry named like the
+# ("alpha=192.0.2.4 relay.example.org=198.51.100.8 …"): the entry named like the
 # host (short or full), else the one whose word is the start of the name
-# before a "-" (eu-1 for eu-1-relay-1). Nothing when unknown.
+# before a "-" (alpha for alpha-relay-1). Nothing when unknown.
 origin_of() { # origin_of <fqdn>
     local o k
     for o in $MESH_ORIGINS; do
@@ -368,8 +368,7 @@ origin_of() { # origin_of <fqdn>
     return 1
 }
 
-# The memory of a server of vrelay, in MB (README, "The vrelay engine": the
-# table of 8, 16 and 32 GB). Every program gets a limit, and the limits add
+# The memory of a server of vrelay, in MB. Every program gets a limit, and the limits add
 # up to the machine: Cassandra's container (its heap, its direct buffers,
 # the memtables off the heap, the JVM's own, a share of page cache), NATS's
 # container, the units of vrelay write and vrelay serve, and what has no
@@ -380,8 +379,8 @@ origin_of() { # origin_of <fqdn>
 # MEM_WRITE MEM_OTHERS MEM_NGINX MEM_SERVE MEM_CONNECTIONS, and MEM_SHORT:
 # the MB the machine lacks for the estimate of the programs without a
 # limit (0 when it has them).
-VRELAY_SERVE_KB_PER_CONN=96   # measured: about 80 KB a connection of vrelay serve at 35 000
-VRELAY_NGINX_KB_PER_CONN=40   # not measured: nginx's TLS and its two sockets of a WebSocket
+VRELAY_SERVE_KB_PER_CONN=96   # vrelay serve takes about 80 KB a connection: room above it
+VRELAY_NGINX_KB_PER_CONN=40   # an estimate: nginx's TLS and its two sockets of a WebSocket
 vrelay_memory() {
     local mem=$1 heap=${2:-} comps=" ${3:-relay} " avail per
     _vm_clamp() { local v=$1; [ "$v" -ge "$2" ] || v=$2; [ "$v" -le "$3" ] || v=$3; printf '%s' "$v"; }
@@ -402,16 +401,16 @@ vrelay_memory() {
     MEM_DIRECT=$((heap / 2))
     # What has no limit: the system (the kernel, sshd, journald, docker,
     # chrony) and each other component of this server; nginx below, by the
-    # connections. Not measured: estimates.
+    # connections. Estimates.
     MEM_OTHERS=768
     [[ "$comps" == *" media "* ]] && MEM_OTHERS=$((MEM_OTHERS + 512))   # blossom and sqld
     [[ "$comps" == *" vpush "* ]] && MEM_OTHERS=$((MEM_OTHERS + 256))
     [[ "$comps" == *" call "* ]] && MEM_OTHERS=$((MEM_OTHERS + 768))
     if [ "$mem" -lt 32768 ]; then
         # NATS: a quarter of what is above 4 GB, 1 to 6 GB (3 GB on 16 GB).
-        # At 35 000 connections it held 0.8-0.9 GB, a subscription a live
-        # key; with Go's soft limit at 768 MiB its collector ran without
-        # pause. The soft limit four fifths of the container.
+        # It holds a subscription a live key; too low a soft limit of Go
+        # keeps its collector running without pause. The soft limit four
+        # fifths of the container.
         MEM_NATS=$(_vm_clamp $(((mem - 4096) / 4)) 1024 6144)
         # The container of Cassandra holds its page cache too (the kernel
         # charges the pages of its files to it): the heap, the direct
@@ -451,9 +450,9 @@ vrelay_memory() {
         MEM_SERVE=768
     fi
     MEM_NGINX=$((MEM_SERVE * VRELAY_NGINX_KB_PER_CONN / VRELAY_SERVE_KB_PER_CONN))
-    # What serve's limit holds, in thousands; at most 50 000 (no load test
-    # went past 35 000, and the CPU of the machine is the other bound: a
-    # larger number is RELAY_MAX_CONNECTIONS of server.conf).
+    # What serve's limit holds, in thousands; at most 50 000 (the CPU of
+    # the machine is the other bound: a larger number is
+    # RELAY_MAX_CONNECTIONS of server.conf).
     MEM_CONNECTIONS=$((MEM_SERVE * 1024 / VRELAY_SERVE_KB_PER_CONN / 1000 * 1000))
     [ "$MEM_CONNECTIONS" -le 50000 ] || MEM_CONNECTIONS=50000
     unset -f _vm_clamp

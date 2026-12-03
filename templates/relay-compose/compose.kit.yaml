@@ -13,8 +13,8 @@
 # - Roles and rights: the kit's own kit/cassandra-init.sh replaces the
 #   default superuser by ours and gives vrelay a role of its own, with
 #   SELECT and MODIFY on its keyspace alone; kit/nats.conf has an account
-#   for vrelay with a user a mode (serve, write, migrate: spec/security.md
-#   4.2, as compose/nats.conf), and a system account apart. The passwords are files of
+#   for vrelay with a user a mode (serve, write, migrate,
+#   as compose/nats.conf), and a system account apart. The passwords are files of
 #   ${VEYDAN_SECRETS_DIR}, made by the kit (secrets-init does nothing here).
 # - Cassandra is tuned as a node of the mesh is, but for what only several
 #   nodes have (kit/cassandra-overrides.yaml, a copy of the mesh's, put
@@ -100,8 +100,7 @@ services:
     read_only: true
     entrypoint: ["/bin/sh", "/kit/nats-entrypoint.sh"]
     environment:
-      # Not used yet: compose/nats.conf has no cluster (README, Several
-      # servers). The kit refuses a value until the links between servers
+      # Not used yet: compose/nats.conf has no cluster. The kit refuses a value until the links between servers
       # exist.
       NATS_ROUTES: ${NATS_ROUTES:-}
     memswap_limit: ${NATS_MEM_LIMIT:?}

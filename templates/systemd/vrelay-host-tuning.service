@@ -1,6 +1,5 @@
 [Unit]
-# What sysctl cannot set for Cassandra on this host (services/relay/spec/
-# tuning.md 4): no transparent huge pages taken by force, and a readahead of
+# What sysctl cannot set for Cassandra on this host: no transparent huge pages taken by force, and a readahead of
 # 8 KB on the disk of /opt/vrelay/data (Cassandra 5.0 warns at its start
 # above that on an SSD). Before docker, at every boot.
 Description=vrelay: the kernel settings of the host of Cassandra

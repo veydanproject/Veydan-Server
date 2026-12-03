@@ -8,14 +8,14 @@
 #      by `make server`, which carries the kit and the programs inside);
 #   2. beside it (a checkout of the repository);
 #   3. the release of this version on GitHub, checked against SHA256SUMS
-#      and against the signature of the owner (<kit>.sig, the release key
+#      and against the signature of the Veydan Project (<kit>.sig, the release key
 #      below; an unsigned kit is refused).
 # Then it runs run.sh of that kit with the arguments it got. A server.conf
 # and the key files for push (*.json) beside this file are taken as
 # answers; what is not in them is asked.
 set -euo pipefail
 
-KIT_VERSION=0.1.10
+KIT_VERSION=0.1.11
 RELEASES=https://github.com/veydanproject/Veydan-Server/releases/download
 KITS=/opt/veydan/kit
 
@@ -71,7 +71,7 @@ else
     curl -fsSL -o "$tmp/SHA256SUMS" "$RELEASES/v$KIT_VERSION/SHA256SUMS" || die "could not download SHA256SUMS of v$KIT_VERSION"
     ( cd "$tmp" && grep " $name\$" SHA256SUMS | sha256sum -c --quiet - ) || die "$name does not match SHA256SUMS"
     # The sums come from the same release as the file, so they only catch a
-    # broken download; what proves the kit is ours is the owner's signature,
+    # broken download; what proves the kit is ours is the signature of the Veydan Project,
     # made offline, checked by the key above.
     curl -fsSL -o "$tmp/$name.sig" "$RELEASES/v$KIT_VERSION/$name.sig" \
         || die "the release v$KIT_VERSION has no signature ($name.sig): nothing is installed from an unsigned kit"

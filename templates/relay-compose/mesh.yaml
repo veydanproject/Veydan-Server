@@ -1,14 +1,13 @@
 # The store and the bus of a server of the mesh of vrelay: Cassandra, a node
 # of the cluster with a datacenter a region, and NATS, the server of its
-# region with a JetStream domain of its own (services/relay/spec/cluster.md,
-# spec/security.md; the files of services/relay/deploy/cluster, as a server
-# of the kit runs them). Used alone, in place of compose.yaml and
+# region with a JetStream domain of its own (the files of a cluster of the
+# relay, as a server of the kit runs them). Used alone, in place of compose.yaml and
 # compose.kit.yaml, when server.conf names RELAY_MESH_WG:
 #   docker compose -f mesh.yaml ...
 # by components/vrelay.sh, veydan-server and relay-mesh.sh; the values are
 # in .env, which the kit writes from server.conf.
 #
-# - The host's network (spec/security.md 3): each program binds the address
+# - The host's network: each program binds the address
 #   it is told, the mesh address of this server (wg0) or loopback, and docker
 #   publishes nothing, so it adds no rule that would pass by ufw.
 # - vrelay serve and write run on the host (systemd), as on a server alone.
@@ -43,7 +42,7 @@ services:
     environment:
       MAX_HEAP_SIZE: ${CASSANDRA_HEAP:?}
       # The image counts it from the memory of the host, not of the container
-      # (cassandra-env.sh: a quarter of `free -m`): the kit gives it (spec/tuning.md 1).
+      # (cassandra-env.sh: a quarter of `free -m`): the kit gives it.
       MAX_DIRECT_MEMORY_SIZE: ${CASSANDRA_DIRECT:?}
       CASSANDRA_CLUSTER_NAME: ${CASSANDRA_CLUSTER_NAME:?}
       CASSANDRA_DC: ${CASSANDRA_DC:?}
@@ -55,7 +54,7 @@ services:
       CASSANDRA_BROADCAST_ADDRESS: ${MESH_IP}
       CASSANDRA_RPC_ADDRESS: ${MESH_IP}
       CASSANDRA_BROADCAST_RPC_ADDRESS: ${MESH_IP}
-      # false only while veydan-server relay-join adds a region (cluster.md 1.8).
+      # false only while veydan-server relay-join adds a region.
       CASSANDRA_AUTO_BOOTSTRAP: ${CASSANDRA_AUTO_BOOTSTRAP:-true}
       # JMX stays on loopback (LOCAL_JMX=yes, the default of cassandra-env.sh).
       LOCAL_JMX: "yes"
@@ -66,7 +65,7 @@ services:
       # that wins whatever the image's script counts.
       JVM_EXTRA_OPTS: -XX:MaxDirectMemorySize=${CASSANDRA_DIRECT:?} -XX:HeapDumpPath=/var/log/cassandra/cassandra.hprof
     mem_limit: ${CASSANDRA_MEM_LIMIT:?}
-    # Swap off for the JVM (spec/tuning.md 4), and the host's OOM killer
+    # Swap off for the JVM, and the host's OOM killer
     # takes the relay before the store.
     memswap_limit: ${CASSANDRA_MEM_LIMIT:?}
     oom_score_adj: -500
@@ -149,7 +148,7 @@ services:
     read_only: true
     command: ["nats-server", "-c", "/etc/nats/nats.conf"]
     environment:
-      # Go's soft limit under the container's (spec/tuning.md 6).
+      # Go's soft limit under the container's.
       GOMEMLIMIT: ${NATS_GOMEMLIMIT:?}
     mem_limit: ${NATS_MEM_LIMIT:?}
     memswap_limit: ${NATS_MEM_LIMIT:?}

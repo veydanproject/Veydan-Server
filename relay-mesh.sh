@@ -12,7 +12,7 @@
 #                                      new key; --hub: the line may move the
 #                                      hub of the leaf links
 #   relay-mesh.sh peer remove <name>   a server leaves (its node of Cassandra
-#                                      is removed by hand: README)
+#                                      is removed by hand)
 #   relay-mesh.sh peer apply           WireGuard, the firewall and NATS anew from
 #                                      server.conf (after an edit of it by hand)
 #   relay-mesh.sh peer rotate-leaf <region>  on the hub: a new password of the
@@ -51,11 +51,11 @@ load() {
     [ -r "$CONF" ] || die "no $CONF: run install.sh once"
     # shellcheck disable=SC1090
     . "$CONF"
-    : "${COMPONENTS:=} ${RELAY_ENGINE:=strfry} ${SERVER:=} ${FIREWALL:=ufw} ${MESH_ORIGINS:=}"
+    : "${COMPONENTS:=} ${RELAY_ENGINE:=vrelay} ${SERVER:=} ${FIREWALL:=ufw} ${MESH_ORIGINS:=}"
     [[ " $COMPONENTS " == *" relay "* ]] && [ "$RELAY_ENGINE" = vrelay ] \
         || die "the mesh is of the vrelay engine: this server has no relay of RELAY_ENGINE=vrelay"
     mesh_load
-    [ "$MESH" = 1 ] || die "this server is in no mesh: RELAY_MESH_WG of $CONF is off (README, \"Two regions\")"
+    [ "$MESH" = 1 ] || die "this server is in no mesh: RELAY_MESH_WG of $CONF is off"
 }
 
 # A setting of server.conf: its line rewritten, or added.
@@ -197,7 +197,7 @@ cmd_peer_remove() {
     apply
     say "mesh: $name is no peer of this server any more; the key of the pair is gone"
     {
-        echo "Its node of Cassandra stays in the cluster until removed: on it, veydan-server relay-nodetool decommission; if it is gone, here: veydan-server relay-nodetool removenode <its host id of nodetool status> (README, \"Two regions\")"
+        echo "Its node of Cassandra stays in the cluster until removed: on it, veydan-server relay-nodetool decommission; if it is gone, here: veydan-server relay-nodetool removenode <its host id of nodetool status>"
         echo "What $name knew, and what ends it (a server given away or lost):"
         if [ "$dc" != "$MESH_DC" ]; then
             if [ "$MESH_IS_HUB" = 1 ]; then
@@ -206,9 +206,9 @@ cmd_peer_remove() {
                 echo "   the password of the leaf link of the region $dc: on the hub ($MESH_HUB_DC), veydan-server relay-peer rotate-leaf $dc"
             fi
         else
-            echo "   the users of NATS of the region $dc and the password of its routes: by hand, on every server of $dc (README, \"Two regions\")"
+            echo "   the users of NATS of the region $dc and the password of its routes: by hand, on every server of $dc"
         fi
-        echo "   the passwords of the roles vrelay and vrelay_migrate of the store (the cluster's; never its superuser): by hand (README, \"Two regions\")"
+        echo "   the passwords of the roles vrelay and vrelay_migrate of the store (the cluster's; never its superuser): by hand"
     } >&2
 }
 
@@ -489,7 +489,7 @@ cmd_join() {
         step 7 "the ranges streamed in at the start (bootstrap); on the other nodes of $MESH_DC, the ranges they gave away"
         echo "   On every other server of $MESH_DC: veydan-server relay-nodetool cleanup vrelay (one after another)." >&2
         n=$(mesh_region_servers "$MESH_DC" | grep -c .)
-        [ "$n" -lt 3 ] || echo "   $MESH_DC has $n servers: three copies there (README, \"A region of three\": ALTER KEYSPACE, repair, then the NATS of the region)." >&2
+        [ "$n" -lt 3 ] || echo "   $MESH_DC has $n servers: three copies there (ALTER KEYSPACE, repair, then the NATS of the region)." >&2
     fi
 
     step 8 "the kit again: the roles, the tables and streams of $MESH_DC, vrelay, nginx"

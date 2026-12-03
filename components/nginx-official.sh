@@ -1,7 +1,7 @@
 # shellcheck shell=bash
 # nginx and njs of nginx.org, not of Debian: nginx before 1.30.7 has a
-# vulnerability and Debian 13 ships 1.26.3 (the owner's decision of
-# 2026-11-19). The newest nginx of nginx.org's repository, never one older
+# vulnerability and Debian 13 ships 1.26.3.
+# The newest nginx of nginx.org's repository, never one older
 # than NGINX_MIN, with the njs built for it; a Debian nginx is replaced
 # (nginx-common and libnginx-mod-* go). The layout stays Debian's, which
 # components/nginx.sh and the sites expect: the kit's nginx.conf

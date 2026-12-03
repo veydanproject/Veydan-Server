@@ -103,7 +103,7 @@ SERVER="" COMPONENTS="" RELAY_HOST="" MEDIA_HOST="" VPUSH_HOST="" REGION="" RELA
 RELAY_ALIASES="" MEDIA_ALIASES="" VPUSH_ALIASES=""
 RELAY_RETENTION_DAYS=90
 # The engine of the relay and the limits (server.conf.example).
-RELAY_ENGINE=strfry RELAY_DC="" RELAY_CASSANDRA_HEAP_MB="" RELAY_STORE_SEEDS="" RELAY_BUS_ROUTES="" RELAY_MESH_WG=off RELAY_MESH_WG_PEERS="" RELAY_MESH_WG_ENDPOINT="" RELAY_JOIN_KEY_HOURS=24
+RELAY_ENGINE=vrelay RELAY_DC="" RELAY_CASSANDRA_HEAP_MB="" RELAY_STORE_SEEDS="" RELAY_BUS_ROUTES="" RELAY_MESH_WG=off RELAY_MESH_WG_PEERS="" RELAY_MESH_WG_ENDPOINT="" RELAY_JOIN_KEY_HOURS=24
 RELAY_IP_MAX_CONNECTIONS=20 RELAY_IP_CONNECTS_PER_SEC=10 RELAY_IP_CONNECT_BURST=20 RELAY_MAX_CONNECTIONS="" RELAY_IP6_NET_MAX_CONNECTIONS=2000
 NGINX_WORKER_CONNECTIONS=32768 AUDIT_ALLOW=""
 CALL_PUBLIC_IP="" CALL_PORT=8443 CALL_SFU_PORT=3479 CALL_RELAY_PORTS=49152-49999 CALL_REGISTRY_URL=""
@@ -194,7 +194,7 @@ done
 # A relay goes up only with its read policy: refused here, before anything
 # is built or installed (components/guard.sh checks it again). vrelay is its
 # own read policy and needs no vguard.
-if has relay && [ "${RELAY_ENGINE:-strfry}" != vrelay ] && ! vguard_at_hand; then die "$NO_VGUARD"; fi
+if has relay && [ "${RELAY_ENGINE:-vrelay}" != vrelay ] && ! vguard_at_hand; then die "$NO_VGUARD"; fi
 if [ -z "$BASE_DOMAIN" ] && sites_wanted; then
     ask BASE_DOMAIN q_domain
     [ -n "$BASE_DOMAIN" ] || die "BASE_DOMAIN is empty: the domain of this server"
@@ -247,7 +247,7 @@ if has call && [ -z "$CALL_PUBLIC_IP" ]; then
     ask CALL_PUBLIC_IP q_call_ip
     ask CALL_PORT q_call_port
 fi
-# Region: the part of SERVER before its first "-" (eu-2 → eu); a word
+# Region: the part of SERVER before its first "-" (eu-alpha → eu); a word
 # without one serves the region default.
 if [ -z "$REGION" ]; then
     case "$SERVER" in *-*) REGION=${SERVER%%-*} ;; *) REGION=default ;; esac
@@ -316,8 +316,7 @@ for k in $(sites_wanted && echo MESH_APP_KEY MESH_PEER_KEY); do
         NETWORK_STARTS=1
     fi
 done
-# The key of the statistics of the relays (vrelay; services/relay/spec/
-# stats.md 2): the same on every server, so it is made only where the
+# The key of the statistics of the relays (vrelay): the same on every server, so it is made only where the
 # network starts and comes to the others with its join key. A server of a
 # network made before it has none until the admin gives them all one
 # (components/vrelay.sh says so).
@@ -364,8 +363,9 @@ RELAY_RETENTION_DAYS=$((10#$RELAY_RETENTION_DAYS))
 if [ "$RELAY_RETENTION_DAYS" -gt 0 ] && [ "$RELAY_RETENTION_DAYS" -lt 7 ]; then
     die "RELAY_RETENTION_DAYS: below 7 a phone that was off for a week would miss its messages; 0 keeps for ever"
 fi
-# The engine of the relay (components/vrelay.sh, components/relay-engine.sh).
-RELAY_ENGINE=${RELAY_ENGINE:-strfry}
+# The engine of the relay (components/vrelay.sh, components/relay-engine.sh):
+# vrelay unless server.conf says strfry (the default until kit 0.1.11).
+RELAY_ENGINE=${RELAY_ENGINE:-vrelay}
 case "$RELAY_ENGINE" in strfry|vrelay) ;; *) die "RELAY_ENGINE is strfry or vrelay, not \"$RELAY_ENGINE\"" ;; esac
 # What keeps the members and judges a request of a team or channel server:
 # vguard in front of strfry, or vrelay itself (the texts of nginx and the card).
@@ -577,7 +577,7 @@ has relay && say "engine $RELAY_ENGINE$([ "$RELAY_ENGINE" = vrelay ] && echo " (
 # network bring it what they have and take what it has, both ways. The
 # relays of the mesh share its store and its bus instead.
 if has relay && [ "$RELAY_ENGINE" = vrelay ] && [ "$MESH" = 0 ] && [ -n "$PEERS" ]; then
-    warn "vrelay: this relay connects to none of its peers (${PEERS% }); their strfry routers connect to it. Two relays of the vrelay engine in one network do not exchange events yet (services/relay/spec/design.md 6)"
+    warn "vrelay: this relay connects to none of its peers (${PEERS% }); their strfry routers connect to it. Two relays of the vrelay engine in one network do not exchange events yet"
 fi
 if has media; then
     if [ -n "$S3_ENDPOINT" ]; then
@@ -639,7 +639,7 @@ has relay && . "$HERE/components/relay-engine.sh"
 # (made after vrelay on a first run) reads the statistics by the group
 # vrelay-stats and through the local lock (vrelay-local-lock.sh), which
 # names the users there are when it is put.
-if has relay && [ "${RELAY_ENGINE:-strfry}" = vrelay ]; then
+if has relay && [ "${RELAY_ENGINE:-vrelay}" = vrelay ]; then
     if id vagent >/dev/null 2>&1 && ! id -nG vagent 2>/dev/null | tr ' ' '\n' | grep -qx vrelay-stats; then
         run usermod -a -G vrelay-stats vagent
         run systemctl try-restart vagent.service

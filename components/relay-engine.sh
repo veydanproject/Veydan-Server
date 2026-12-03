@@ -48,7 +48,7 @@ else
         vrelay-write.service /opt/vrelay/etc/vrelay-write.service \
         veydan-store-health.timer /opt/vrelay/etc/veydan-store-health.timer
     if [ -f "$(target /opt/vrelay/compose/mesh.yaml)" ]; then
-        warn "relay: this server is a node of the mesh of vrelay: its Cassandra and NATS stop with the engine, and the other servers see it down (hints for 24 h, then a repair: services/relay/spec/cluster.md 1.3)"
+        warn "relay: this server is a node of the mesh of vrelay: its Cassandra and NATS stop with the engine, and the other servers see it down (hints for 24 h, then a repair)"
         set_aside vrelay-repair.timer /opt/vrelay/etc/vrelay-repair.timer
     fi
     if { [ -f "$(target /opt/vrelay/compose/compose.kit.yaml)" ] || [ -f "$(target /opt/vrelay/compose/mesh.yaml)" ]; } \

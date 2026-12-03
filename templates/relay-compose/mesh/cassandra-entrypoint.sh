@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Entrypoint of the cassandra service of a server of the mesh (mesh.yaml):
-# services/relay/deploy/cluster/cassandra/entrypoint.sh, on a read-only root.
+# the entrypoint of a node of a cluster of the relay, on a read-only root.
 # The config is copied to the tmpfs /tmp/conf (the container runs as a user
 # of the host, which may not edit /etc/cassandra), the settings of
 # overrides.yaml are put over it, auto_bootstrap set, then the image's own
@@ -32,8 +32,8 @@ while IFS= read -r line || [ -n "$line" ]; do
   set_key "$key" "$value"
 done </mesh/overrides.yaml
 
-# auto_bootstrap is a hidden setting: false only while a new region is added
-# (spec/cluster.md 1.8); else the line is removed and the default (true) holds.
+# auto_bootstrap is a hidden setting: false only while a new region is added;
+# else the line is removed and the default (true) holds.
 case "${CASSANDRA_AUTO_BOOTSTRAP:-true}" in
   false) set_key auto_bootstrap false ;;
   true) sed -i -E '/^auto_bootstrap:/d' "$conf" ;;

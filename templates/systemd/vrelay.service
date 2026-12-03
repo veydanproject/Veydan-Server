@@ -19,17 +19,16 @@ RestartSec=2
 TimeoutStopSec=10
 UMask=0027
 LimitNOFILE=1048576
-# Its share of the box (services/relay/spec/tuning.md 7): first for the CPU
+# Its share of the box: first for the CPU
 # when a compaction or a collection of Cassandra wants every core; its
 # memory counted from the machine by the kit (vrelay_memory, lib/common.sh:
-# about 80 KB a connection measured, 96 counted, so the limit holds
+# 96 KB counted a connection, so the limit holds
 # VRELAY_NET_MAX_CONNECTIONS), and the first the kernel stops when the
 # machine has no memory left, before the store.
 CPUWeight=200
 MemoryMax=${V_VRELAY_SERVE_MAX}
 # No transparent huge pages for the allocator: a huge page given back in part
-# stays charged whole to this limit (20 000 connections: 1 589 MB charged with
-# them, 1 124 MB without, measured).
+# stays charged whole to this limit.
 Environment=MIMALLOC_ALLOW_THP=0
 OOMScoreAdjust=300
 

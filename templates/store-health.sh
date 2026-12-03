@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The health of the node of Cassandra of this server, for the agent of
-# vcloud (services/relay/spec/stats.md 13; vagent reads it, relay_stats.rs).
+# vcloud (vagent reads it, relay_stats.rs).
 # Run as root once a minute by veydan-store-health.timer (components/vrelay.sh):
 # nodetool inside the container (JMX on its loopback, no password, no role of
 # CQL), the answer in /run/veydan/store-health.json, 0644, through a rename.

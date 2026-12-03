@@ -1,6 +1,5 @@
 [Unit]
-# The weekly repair of this node of Cassandra (services/relay/spec/cluster.md
-# 1.3, deploy/cluster/systemd/vrelay-repair.service): the primary ranges,
+# The weekly repair of this node of Cassandra: the primary ranges,
 # full, of the keyspace vrelay and of system_auth. Every node of the mesh runs
 # it on a day of its own (vrelay-repair.timer), so that every range is
 # repaired within 7 days, under gc_grace_seconds (10 days).

@@ -49,19 +49,18 @@ say "vrelay: the relay engine vrelay"
 if [ "$MESH" = 1 ]; then
     # A store made for one server is not taken into a cluster in place.
     if [ ! -f "$(target "$RC/mesh.yaml")" ] && [ -n "$(ls -A "$(target "$R/data/cassandra")" 2>/dev/null)" ]; then
-        die "vrelay: the store of this server was made for one server alone; it does not become a node of the mesh in place. Export it (vrelay export, README \"The vrelay engine\"), move $R/data away, run again, then vrelay import; or RELAY_MESH_WG=off"
+        die "vrelay: the store of this server was made for one server alone; it does not become a node of the mesh in place. Export it (vrelay export), move $R/data away, run again, then vrelay import; or RELAY_MESH_WG=off"
     fi
     MESH_STATE=$(mesh_state)
     say "vrelay: a server of the mesh, region $MESH_DC$([ "$MESH_IS_HUB" = 1 ] && echo " (the hub of the leaf links)"), $MESH_IF $MESH_IP/$MESH_PREFIX, peers: ${PEER_NAME[*]:-none} ($MESH_STATE)"
 elif [ -f "$(target "$RC/mesh.yaml")" ]; then
-    die "vrelay: this server is a node of the mesh ($RC/mesh.yaml): RELAY_MESH_WG=off would leave its cluster without a word. Remove it from the mesh first (README, \"Two regions\"), or set RELAY_MESH_WG back"
+    die "vrelay: this server is a node of the mesh ($RC/mesh.yaml): RELAY_MESH_WG=off would leave its cluster without a word. Remove it from the mesh first (veydan-server relay-peer remove on the others), or set RELAY_MESH_WG back"
 fi
 
 # --- memory ---------------------------------------------------------------------
 #
 # What each program may take, from the memory of the machine and the
-# components of this server (vrelay_memory, lib/common.sh; the table of
-# README, "The vrelay engine"): Cassandra's and NATS's containers, the units
+# components of this server (vrelay_memory, lib/common.sh): Cassandra's and NATS's containers, the units
 # of vrelay write and serve, and an estimate of nginx, the system and the
 # other components, which have no limit. Below 8 GB (as a provider counts
 # it: 7 000 MB of MemTotal) the engine is refused.
@@ -106,10 +105,10 @@ say "vrelay: of $mem_mb MB: Cassandra $cassandra_limit_mb MB (heap $heap_mb, dir
 # repository is added. iptables: the second lock (vrelay-docker-lock.sh).
 apt_install docker.io docker-cli docker-compose iptables nftables
 # The mesh: WireGuard between the servers, chrony for the clocks (the
-# deletions across regions are decided by them, spec/cluster.md 1.6).
+# deletions across regions are decided by them).
 [ "$MESH" = 1 ] && apt_install wireguard-tools
 [ "$MESH" = 1 ] && mesh_chrony
-# The kernel of the host of Cassandra and NATS (services/relay/spec/tuning.md 4):
+# The kernel of the host of Cassandra and NATS:
 # the sysctls now and at every boot, and what sysctl cannot set by a unit.
 put /etc/sysctl.d/90-vrelay.conf 0644 root:root < "$HERE/templates/sysctl/90-vrelay.conf"
 run sysctl -q -p /etc/sysctl.d/90-vrelay.conf
@@ -246,7 +245,7 @@ if [ "$MESH" = 1 ] && { [ "$MESH_STATE" = founder ] || grep -q '^founded ' "$(ta
         || [ -s "$(target "$CSEC/cassandra-migrate-password")" ]; }; then
     secret_file "$CSEC/cassandra-migrate-password" vrelay-db:vrelay-db
 fi
-# A user of NATS a mode (spec/security.md 4.2), on a server alone too; in
+# A user of NATS a mode, on a server alone too; in
 # the mesh those of the store are the cluster's, the same on every server
 # (relay-join brings them).
 for u in serve write migrate sys; do secret_file "$CSEC/nats-$u-password" vrelay-bus:vrelay-bus; done
@@ -263,14 +262,13 @@ done
 printf '%s\n' "$MESH_APP_KEY" | put "$SEC/app-key" 0600 vrelay:vrelay
 printf '%s\n' "$MESH_PEER_KEY" | put "$SEC/peer-key" 0600 vrelay:vrelay
 # The key of the statistics (MESH_STATS_KEY, the same on every relay of the
-# network, so that the sketches of the relays merge; services/relay/spec/
-# stats.md 2). Never in a page, vagent or vcloud: a file of vrelay alone.
+# network, so that the sketches of the relays merge). Never in a page, vagent or vcloud: a file of vrelay alone.
 if [ -n "$MESH_STATS_KEY" ]; then
     printf '%s\n' "$MESH_STATS_KEY" | put "$SEC/stats-key" 0600 vrelay:vrelay
 elif [ -f "$(target "$SEC/stats-key")" ]; then
     run rm -f "$SEC/stats-key"
 fi
-# The token of the statistics endpoint (VRELAY_STATS_TOKEN_FILE; stats.md):
+# The token of the statistics endpoint (VRELAY_STATS_TOKEN_FILE):
 # made once, 64 hex; read by vrelay (serve and write) and by the agent of
 # the server, who sends it as "Authorization: Bearer <token>". Without it
 # the endpoint answers nothing but 401. The group vrelay-stats is theirs.
@@ -340,7 +338,7 @@ fi
 # settings from server.conf (templates/relay-compose).
 T=$HERE/templates/relay-compose
 if [ "$MESH" = 1 ]; then
-    # The host's network, the files of services/relay/deploy/cluster as the
+    # The host's network, the files of a cluster as the
     # kit runs them (templates/relay-compose/mesh.yaml), the roles of the
     # kit's own init.
     mkdirp "$RC/mesh" 0755 root:root
@@ -427,7 +425,7 @@ On $(printf '%s' "${PEER_NAME[0]}") (and on every other server of RELAY_MESH_WG_
 It writes a key for this server to a file of root there (good for a day):
 copy each to this server by a safe way, then here:
    veydan-server relay-join --key-file <the key of a peer> [--key-file <of each other peer>]
-which joins the cluster step by step (README, \"Two regions\") and runs the kit again."
+which joins the cluster step by step and runs the kit again."
         printf '%s\n' "$tell_pending" | put "$R/etc/mesh-pending.txt" 0600 root:root
         die "$tell_pending"
     fi
@@ -477,9 +475,8 @@ V_VRELAY_HOSTS=$(printf '%s,' "$RELAY_FQDN" $RELAY_ALIAS_FQDNS | sed 's/,$//')
 V_RELAY_MAX_CONNECTIONS=$max_conn
 # The WebSockets on several loopback addresses, one port: nginx's
 # connections to one address and port have a source port each, and the
-# ports are ip_local_port_range (32768-60999: 28 232), which nginx ran out
-# of at 30 000 WebSockets ("connect() ... (99: Cannot assign requested
-# address)"). A source port is unique for each address it goes to, so
+# ports are ip_local_port_range (32768-60999: 28 232), which nginx runs out
+# of past them ("connect() ... (99: Cannot assign requested address)"). A source port is unique for each address it goes to, so
 # every address of 127.0.0.0/8 (all of them on lo, none to add) has as many
 # again; nginx spreads the WebSockets over them (relay-vrelay.conf), and
 # no setting of the kernel changes. An address for every 20 000
@@ -513,7 +510,7 @@ VRELAY_POLICY_DENIED_GROUPS_FILE=$DENIED/denied-groups.txt"
 # from strfry (until veydan-server relay-cleanup: then $POL).
 VRELAY_POLICY_DENIED_KEYS_FILE=$DENIED/denied-keys.txt
 VRELAY_POLICY_DENIED_GROUPS_FILE=$DENIED/denied-groups.txt"
-# The statistics endpoint (services/relay/spec/stats.md 1): serve's on 7783
+# The statistics endpoint: serve's on 7783
 # here, the writer's on 7784 (vrelay-write.env), loopback alone; the key of
 # the network when server.conf has one. A vrelay that does not know the
 # settings yet gets none of them: it would refuse the file (a dry run puts
@@ -545,17 +542,17 @@ if [ "$stats_known" = 1 ]; then
         V_VRELAY_STATS+=$'\n'"VRELAY_STATS_KEY_FILE=$SEC/stats-key"
     else
         V_VRELAY_STATS+=$'\n'"# VRELAY_STATS_KEY_FILE: no MESH_STATS_KEY in server.conf; the counts without sketches"
-        warn "vrelay: no MESH_STATS_KEY in server.conf: the relay counts the users online but gives no sketches, so vcloud has no users of a day, 7 and 30 days. Put one key, the same on every server of the network, into server.conf of each (openssl rand -hex 32; README, \"The vrelay engine\") and rerun"
+        warn "vrelay: no MESH_STATS_KEY in server.conf: the relay counts the users online but gives no sketches, so vcloud has no users of a day, 7 and 30 days. Put one key, the same on every server of the network, into server.conf of each (openssl rand -hex 32) and rerun"
     fi
 fi
-# The user of NATS of each mode (spec/security.md 4.2), on a server alone
+# The user of NATS of each mode, on a server alone
 # as in the mesh: a file of its own beside vrelay.env, read by its unit
 # after it.
 for mode in serve write; do
     {
         printf '# The user of NATS of vrelay %s (components/vrelay.sh); written on every run.\nVRELAY_BUS_USERNAME=%s\nVRELAY_BUS_PASSWORD_FILE=%s/nats-%s-password\n' \
             "$mode" "$mode" "$SEC" "$mode"
-        if [ "$mode" = write ] && [ -n "$WRITE_STATS" ]; then printf '# The statistics of the writer, beside serve'"'"'s (stats.md 12).\n%s\n' "$WRITE_STATS"; fi
+        if [ "$mode" = write ] && [ -n "$WRITE_STATS" ]; then printf '# The statistics of the writer, beside serve'"'"'s.\n%s\n' "$WRITE_STATS"; fi
     } | put "$R/etc/vrelay-$mode.env" 0640 root:vrelay
 done
 if [ "$MESH" = 1 ]; then
@@ -636,7 +633,7 @@ link_unit "$R/etc/vrelay.service"
 run systemctl restart vrelay-write
 run systemctl restart vrelay
 
-# The weekly repair of this node (spec/cluster.md 1.3), on a day of its own.
+# The weekly repair of this node, on a day of its own.
 if [ "$MESH" = 1 ]; then
     V_REPAIR_ON=$MESH_REPAIR_ON
     put "$R/etc/vrelay-repair.service" 0644 root:root < "$HERE/templates/systemd/vrelay-repair.service"
@@ -646,7 +643,7 @@ if [ "$MESH" = 1 ]; then
     run systemctl restart vrelay-repair.timer
 fi
 
-# The health of Cassandra for the agent (services/relay/spec/stats.md 13):
+# The health of Cassandra for the agent:
 # once a minute, as root, nodetool inside the container (JMX on its
 # loopback, no role of CQL), into /run/veydan/store-health.json (0644).
 V_CASSANDRA_CLUSTER=$NETWORK
