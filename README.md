@@ -320,7 +320,7 @@ The passwords and keys are made at the install, kept in files readable by their 
 | Bridge | `/opt/vlink` | `data/` (the key of the bridge) |
 
 Back up `/opt/veydan/server.conf`, the secrets and the data folders above.
-Media files are kept 14 days since the last download, then removed (the rules under `storage:` of `/opt/blossom/etc/config.yml`).
+Media files are kept 14 days since the last download, pictures (`image/jpeg`, at most 2 MiB) 90 days, then removed (the rules under `storage:` of `/opt/blossom/etc/config.yml`).
 
 ## Cloudflare
 

@@ -82,13 +82,18 @@ V_S3_BUCKET=${S3_BUCKET:-media}
 V_S3_REGION=${S3_REGION:-auto}
 # The retention rules (templates/blossom.yml, under storage:): those the
 # agent of Veydan Cloud laid in etc/rules.yml, which it also splices into
-# config.yml itself, or the free retention alone. Indented by four spaces,
-# as the agent indents them, so a rerun renders the very file it made and
-# no config.yml.new is left for nothing.
+# config.yml itself, or the free ones: the pictures (image/jpeg) 90 days,
+# everything else 14. Indented by four spaces, as the agent indents them,
+# so a rerun with the same template renders the very file the agent made
+# and leaves no config.yml.new; a template whose text changed (0.1.12
+# changed its comments) leaves one config.yml.new once, which differs only
+# there and can be deleted.
 if [ -s "$(target "$B/etc/rules.yml")" ]; then
     V_STORAGE_RULES=$(sed 's/^/    /' "$(target "$B/etc/rules.yml")")
 else
-    V_STORAGE_RULES='    - type: "*"
+    V_STORAGE_RULES='    - type: "image/jpeg"
+      expiration: 90 days
+    - type: "*"
       expiration: 14 days'
 fi
 render "$HERE/templates/blossom.yml" "$B/etc/config.yml" 0640 root:blossom keep "# blossom-server of " "publicDomain: "

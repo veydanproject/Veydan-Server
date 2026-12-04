@@ -45,12 +45,23 @@ storage:
   # The rules are also the upload allowlist, and an empty list refuses
   # everything (the docs say otherwise, the code at 32567afb does this), so
   # the last rule is one for any type and any key: the free retention.
-  # Rules with `pubkeys:` above it keep the files of those keys longer (the
-  # first rule that names an owner of a file governs it, so the longest
-  # comes first); an upload by any other key passes over them. Where the
-  # server is run by Veydan Cloud, its agent lays them in rules.yml beside
-  # this file and puts them here, by the plans; a rerun of the installer
-  # renders rules.yml here too. Without rules.yml: the catch-all alone.
+  # A file is governed by the first rule whose type is the type it was
+  # uploaded as and that names none of the keys or one of its owners, at
+  # every prune. The rule of `image/jpeg` keeps the pictures (avatars,
+  # pictures of groups, covers of channels: the apps upload them as that,
+  # and every other file as application/octet-stream, which only "*"
+  # matches) 90 days whoever owns them; nginx refuses an upload of that
+  # type above 2 MiB, so no other file rides on it. Rules with `pubkeys:`
+  # keep the files of those keys longer: those longer than the pictures
+  # above their rule, the others below it, so a picture lives the longer of
+  # the two; an upload by any other key passes over them. Shorter than the
+  # free retention only as application/x-veydan-brief, the type the app of
+  # such an account uploads its files as: the type of a blob is the one of
+  # its first upload, so no key shortens a file somebody else put up. Where
+  # the server is run by Veydan Cloud, its agent lays them in rules.yml
+  # beside this file and puts them here, by the plans; a rerun of the
+  # installer renders rules.yml here too. Without rules.yml: the pictures
+  # and the catch-all.
   removeWhenNoOwners: false
   rules:
 ${V_STORAGE_RULES}

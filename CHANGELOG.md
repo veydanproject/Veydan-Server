@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.12
+
+Pictures are kept 90 days: the media server keeps a file uploaded as `image/jpeg` (avatars, pictures of groups, covers of channels) 90 days since its last download, every other file 14 days as before.
+The rule of the pictures stands before the catch-all under `storage:` of `/opt/blossom/etc/config.yml`; a server run by Veydan Cloud gets it from `rules.yml` with the rules of the plans, which may now keep the files of an account shorter than the free 14 days too, by rules of their own type (`application/x-veydan-brief`) that govern only the files the app of such an account uploads as that.
+nginx refuses an upload to the media site that says `image/jpeg` and is larger than 2 MiB (413), or states no `Content-Length` (411), so no other file is kept as long as a picture.
+A server installed before keeps its `config.yml`: a rerun puts the new one beside it as `config.yml.new`, to merge by hand; on a server run by Veydan Cloud the agent puts the rules into it without a rerun, and the first rerun there still leaves one `config.yml.new`, which differs from `config.yml` only in its comments: delete it.
+Install this version on every media server before Veydan Cloud 0.4.0 sends the rule of the pictures, so that the guard of nginx is in place when it arrives.
+
 ## 0.1.11
 
 The documents of the kit say how to install and run it, and no more: the README is shorter, and the comments of the scripts and templates no longer cite design papers or the runs of tests.
