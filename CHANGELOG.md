@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.13
+
+The programs of the kit offer the hybrid post-quantum key exchange `X25519MLKEM768` first in their own TLS, and agree on X25519 with a peer of an older version.
+`versions.conf` names their signed releases: vrelay 0.1.2 (`VRELAY_VERSION`, and `rookbeam/vrelay` 0.1.2 in the compose files of the relay), vcall 0.1.6 (`VCALL_VERSION`), vpush 0.8.2 (`VPUSH_VERSION`) and VLink 0.4.3 (`VLINK_VERSION`).
+nginx is left to choose the key exchange itself: the OpenSSL 3.5 of Debian 13 already agrees on `X25519MLKEM768` with a client that offers it.
+Nothing the kit does changed.
+
 ## 0.1.12
 
 Pictures are kept 90 days: the media server keeps a file uploaded as `image/jpeg` (avatars, pictures of groups, covers of channels) 90 days since its last download, every other file 14 days as before.
